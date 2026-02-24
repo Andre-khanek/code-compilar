@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeApp - Compiler Mobile</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            height: 100vh;
+            background: #efeef1;
+            overflow: hidden;
+        }
+        
+        /* Header estilo WhatsApp */
+        .header {
+            background: #075e54;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header-icon {
+            font-size: 24px;
+        }
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        /* Tabs Mobile */
+        .tabs {
+            background: white;
+            display: flex;
+            border-bottom: 1px solid #e1e1e1;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .tab {
+            flex: 1;
+            padding: 15px 10px;
+            text-align: center;
+            background: none;
+            border: none;
+            font-size: 14px;
+            color: #667781;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .tab.active {
+            color: #075e54;
+            border-bottom: 3px solid #25d366;
+            font-weight: 600;
+        }
+        
+        /* Editor Area */
+        .editor-area {
+            height: calc(50vh - 80px);
+            position: relative;
+            background: #1e1e1e;
+        }
+        .editor {
+            width: 100%;
+            height: 100%;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            padding: 15px;
+            color: #d4d4d4;
+            background: #1e1e1e;
+            border: none;
+            outline: none;
+            resize: none;
+            line-height: 1.4;
+        }
+        #htmlEditor, #cssEditor, #jsEditor {
+            display: none;
+        }
+        #htmlEditor.active, #cssEditor.active, #jsEditor.active {
+            display: block;
+        }
+        
+        /* Preview/Compile Area */
+        .preview-area {
+            height: 50vh;
+            position: relative;
+            background: white;
+            overflow: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        /* Botões Flutuantes */
+        .fab-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 1000;
+        }
+        .fab {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: none;
+            font-size: 20px;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .fab-primary {
+            background: #25d366;
+            width: 70px;
+            height: 70px;
+            font-size: 24px;
+        }
+        .fab:hover {
+            transform: scale(1.1);
+        }
+        
+        /* Modal de Compilação */
+        .compile-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+        .compile-content {
+            background: white;
+            margin: 20px;
+            border-radius: 15px;
+            max-width: 95%;
+            max-height: 90%;
+            overflow: auto;
+            position: relative;
+        }
+        .compile-header {
+            padding: 20px;
+            background: #075e54;
+            color: white;
+            border-radius: 15px 15px 0 0;
+            text-align: center;
+        }
+        .compile-body {
+            padding: 20px;
+            max-height: 70vh;
+            overflow: auto;
+        }
+        .compile-close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        /* Status */
+        .status-bar {
+            position: fixed;
+            bottom: 100px;
+            left: 20px;
+            right: 100px;
+            background: #25d366;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            display: none;
+            z-index: 1001;
+        }
+        
+        @media (max-width: 480px) {
+            .tabs {
+                padding-bottom: env(safe-area-inset-bottom);
+            }
+            .fab-container {
+                bottom: calc(20px + env(safe-area-inset-bottom));
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header WhatsApp Style -->
+    <div class="header">
+        <div class="header-icon">⚙️</div>
+        <div class="header-title">CodeApp Compiler</div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('html')">📄 HTML</button>
+        <button class="tab" onclick="switchTab('css')">🎨 CSS</button>
+        <button class="tab" onclick="switchTab('js')">⚡ JS</button>
+    </div>
+
+    <!-- Editor Area -->
+    <div class="editor-area">
+        <textarea id="htmlEditor" class="editor active" placeholder="Escreva seu HTML aqui...">
+&lt;div class=&quot;app&quot;&gt;
+    &lt;h1&gt;Olá CodeApp!&lt;/h1&gt;
+    &lt;p&gt;Seu código compilado aparece aqui!&lt;/p&gt;
+    &lt;button id=&quot;btn&quot;&gt;Clique&lt;/button&gt;
+    &lt;div id=&quot;result&quot;&gt;0&lt;/div&gt;
+&lt;/div&gt;
+        </textarea>
+        <textarea id="cssEditor" class="editor" placeholder="Escreva seu CSS aqui...">
+.app {
+    padding: 20px;
+    text-align: center;
+    font-family: -apple-system, sans-serif;
+}
+
+h1 {
+    color: #25d366;
+    font-size: 28px;
+    margin-bottom: 20px;
+}
+
+#btn {
+    background: #075e54;
+    color: white;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 25px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+#btn:active {
+    background: #064c43;
+}
+
+#result {
+    font-size: 24px;
+    color: #25d366;
+    margin-top: 20px;
+}
+        </textarea>
+        <textarea id="jsEditor" class="editor" placeholder="Escreva seu JavaScript aqui...">
+let count = 0;
+const btn = document.getElementById('btn');
+const result = document.getElementById('result');
+
+btn.addEventListener('click', () => {
+    count++;
+    result.textContent = count;
+    console.log('Clicado ' + count + ' vezes');
+});
+        </textarea>
+    </div>
+
+    <!-- Preview Area -->
+    <div class="preview-area" id="previewArea">
+        <div style="padding:20px;text-align:center;color:#999;">
+            Clique em <strong>⚙️ COMPILAR</strong> para ver seu código aqui!
+        </div>
+    </div>
+
+    <!-- FAB Buttons -->
+    <div class="fab-container">
+        <button class="fab fab-primary" onclick="compileCode()" title="Compilar">⚙️</button>
+        <button class="fab" onclick="clearAll()" title="Limpar">🗑️</button>
+        <button class="fab" onclick="downloadCode()" title="Download">📥</button>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar" id="statusBar"></div>
+
+    <!-- Compile Modal -->
+    <div class="compile-modal" id="compileModal">
+        <div class="compile-content">
+            <div class="compile-header">
+                <span>✅ Código Compilado</span>
+                <button class="compile-close" onclick="closeModal()">×</button>
+            </div>
+            <div class="compile-body" id="compileResult"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentTab = 'html';
+
+        function switchTab(tab) {
+            // Update tabs
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Switch editors
+            document.querySelectorAll('.editor').forEach(e => e.classList.remove('active'));
+            document.getElementById(tab + 'Editor').classList.add('active');
+            
+            currentTab = tab;
+        }
+
+        function showStatus(message, duration = 3000) {
+            const status = document.getElementById('statusBar');
+            status.textContent = message;
+            status.style.display = 'block';
+            setTimeout(() => {
+                status.style.display = 'none';
+            }, duration);
+        }
+
+        function compileCode() {
+            const html = document.getElementById('htmlEditor').value;
+            const css = document.getElementById('cssEditor').value;
+            const js = document.getElementById('jsEditor').value;
+
+            // Criar código completo
+            const fullHTML = html
+                .replace(/&quot;/g, '"')
+                .replace(/&lt;/g, '<')
+                .replace(/&gt;/g, '>')
+                .replace(
+                    '</head>' || '</HEAD>',
+                    `<style>${css}</style></head>`
+                )
+                .replace(
+                    '</body>' || '</BODY>',
+                    `<script>${js}<\/script></body>`
+                );
+
+            // Mostrar no preview
+            document.getElementById('previewArea').innerHTML = fullHTML;
+            
+            // Abrir modal com resultado
+            document.getElementById('compileResult').innerHTML = fullHTML;
+            document.getElementById('compileModal').style.display = 'flex';
+            
+            showStatus('✅ Compilado com sucesso!');
+        }
+
+        function closeModal() {
+            document.getElementById('compileModal').style.display = 'none';
+        }
+
+        function clearAll() {
+            if (confirm('Limpar todo o código?')) {
+                document.getElementById('htmlEditor').value = '';
+                document.getElementById('cssEditor').value = '';
+                document.getElementById('jsEditor').value = '';
+                document.getElementById('previewArea').innerHTML = '<div style="padding:20px;text-align:center;color:#999;">Clique em <strong>⚙️ COMPILAR</strong> para ver seu código aqui!</div>';
+                showStatus('🗑️ Código limpo');
+            }
+        }
+
+        function downloadCode() {
+            const html = document.getElementById('htmlEditor').value;
+            const css = document.getElementById('cssEditor').value;
+            const js = document.getElementById('jsEditor').value;
+
+            const fullHTML = html
+                .replace(/&quot;/g, '"')
+                .replace(/&lt;/g, '<')
+                .replace(/&gt;/g, '>')
+                .replace(
+                    '</head>' || '</HEAD>',
+                    `<style>${css}</style></head>`
+                )
+                .replace(
+                    '</body>' || '</BODY>',
+                    `<script>${js}<\/script></body>`
+                );
+
+            const blob = new Blob([fullHTML], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'codeapp-projeto.html';
+            a.click();
+            URL.revokeObjectURL(url);
+            showStatus('📥 Download iniciado');
+        }
+
+        // Fechar modal clicando fora
+        document.getElementById('compileModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        // Tecla ESC fecha modal
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeModal();
+        });
+    </script>
+</body>
+</html>
